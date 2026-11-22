@@ -1,0 +1,96 @@
+{
+  "job_description": {
+    "id": "jd-001",
+    "title": "Junior Software Developer",
+    "company": "NovaTech Solutions",
+    "summary": "NovaTech Solutions is seeking a Junior Software Developer to join our growing engineering team. The ideal candidate will contribute to building and maintaining Python-based backend services, participate in agile development workflows, and help ensure code quality through testing. Familiarity with cloud deployment and strong written communication skills are valued.",
+    "requirements": [
+      {
+        "id": "req-python",
+        "label": "Python programming",
+        "description": "Proficiency in Python for scripting, automation, or application development"
+      },
+      {
+        "id": "req-teamwork",
+        "label": "Team collaboration",
+        "description": "Experience working in teams using agile methodologies or collaborative workflows"
+      },
+      {
+        "id": "req-testing",
+        "label": "Software testing",
+        "description": "Experience with unit testing, integration testing, or test-driven development"
+      },
+      {
+        "id": "req-cloud",
+        "label": "Cloud platforms",
+        "description": "Familiarity with cloud services such as AWS, GCP, or Azure for deployment or infrastructure"
+      },
+      {
+        "id": "req-communication",
+        "label": "Written communication",
+        "description": "Ability to write clear technical documentation, reports, or project summaries"
+      }
+    ]
+  },
+  "candidates": [
+    {
+      "id": "C-01",
+      "name": "Amira Hassan",
+      "cv_text": "AMIRA HASSAN\namira.hassan@email.com | Cairo, Egypt | github.com/amiradev\n\nSummary · p.1\nDetail-oriented junior developer with hands-on Python experience and a strong commitment to writing reliable, well-tested code. Passionate about building clean backend systems and automating repetitive workflows.\n\nEducation · p.1\nBSc Computer Science, Cairo University, 2019–2023\n- Graduated with Honours (GPA 3.6/4.0)\n- Relevant coursework: Data Structures, Algorithms, Software Engineering, Database Systems\n- Senior project: Developed a library management REST API in Python using Flask\n\nExperience · p.1\nJunior Developer, DataFlow Ltd, Cairo — June 2023 to Present\n- Built and maintained Python scripts for automated data extraction from vendor APIs, processing approximately 12,000 records daily\n- Developed a comprehensive unit test suite using pytest covering 85% of the data pipeline codebase, reducing production bugs by 40%\n- Wrote integration tests for the ETL pipeline to validate data transformations against expected output schemas\n- Participated in weekly team stand-ups and contributed to sprint planning sessions\n- Collaborated with the QA team on occasion to triage reported defects\n\nProjects · p.2\nInventory Validation Script (Personal Project, 2023)\n- Created a Python command-line tool that cross-references inventory CSVs against supplier databases and flags discrepancies\n- Implemented parameterised pytest test cases covering edge cases such as missing fields, duplicate entries, and encoding errors\n- Wrote a detailed README with usage examples, configuration options, and troubleshooting steps\n\nTechnical Documentation Contributions · p.2\n- Authored internal documentation for DataFlow's data ingestion pipeline, including architecture diagrams and setup guides\n- Maintained a team wiki page describing common debugging procedures for failed ETL jobs\n\nSkills · p.2\nLanguages: Python, SQL, basic JavaScript\nFrameworks: Flask, pytest, pandas\nTools: Git, PostgreSQL, Linux CLI, VS Code\nOther: Technical writing, data analysis\n\nReferences · p.2\nAvailable upon request."
+    },
+    {
+      "id": "C-02",
+      "name": "Ben Okafor",
+      "cv_text": "BEN OKAFOR\nben.okafor@email.com | Lagos, Nigeria | linkedin.com/in/benokafor\n\nSummary · p.1\nInfrastructure-focused IT professional with strong experience in cloud platforms and DevOps practices. Skilled at automating deployment pipelines and maintaining reliable production environments on AWS.\n\nEducation · p.1\nBSc Information Technology, University of Lagos, 2017–2021\n- Specialisation in Network and Systems Administration\n- Coursework included Cloud Computing Fundamentals, Operating Systems, and IT Service Management\n\nExperience · p.1\nDevOps Engineer, CloudBridge Inc, Lagos — March 2022 to Present\n- Managed and provisioned AWS infrastructure using Terraform and CloudFormation, including EC2 instances, S3 buckets, RDS databases, and VPC configurations\n- Wrote Python scripts to automate routine infrastructure tasks such as log rotation, S3 lifecycle management, and IAM policy audits\n- Configured AWS CloudWatch alarms and dashboards for monitoring application health and resource utilisation across three production environments\n- Set up CI/CD pipelines using GitHub Actions to build Docker images and deploy to AWS ECS\n- Maintained comprehensive runbook documentation covering incident response procedures, deployment checklists, and rollback protocols\n- Authored weekly infrastructure status reports distributed to engineering leadership summarising uptime metrics, cost analysis, and capacity forecasts\n\nExperience · p.2\nIT Support Intern, TechServe Nigeria, Lagos — June 2021 to February 2022\n- Provided desktop and network support for a 50-person office\n- Documented common troubleshooting procedures in the internal knowledge base\n\nProjects · p.2\nAWS Cost Optimiser Dashboard (2023)\n- Built a Python-based tool that queries AWS Cost Explorer API and generates weekly cost breakdown reports in HTML format\n- Deployed the tool as a scheduled Lambda function triggered by EventBridge\n\nSkills · p.2\nCloud: AWS (EC2, S3, RDS, Lambda, ECS, CloudWatch, IAM), basic GCP exposure\nLanguages: Python (scripting), Bash, YAML\nTools: Terraform, Docker, GitHub Actions, Ansible, Prometheus, Grafana\nOther: Technical writing, incident management, monitoring and alerting\n\nReferences · p.2\nAvailable upon request."
+    },
+    {
+      "id": "C-03",
+      "name": "Yuki Tanaka",
+      "cv_text": "YUKI TANAKA\nyuki.tanaka@email.com | Tokyo, Japan | github.com/yukitanaka-dev\n\nSummary · p.1\nRecent MSc graduate with a strong academic foundation in software engineering and a passion for writing clean, testable Python code. Eager to apply research-oriented problem-solving skills in an industry setting.\n\nEducation · p.1\nMSc Computer Science, University of Tokyo, 2021–2023\n- Thesis: \"Automated Test Generation for RESTful APIs Using Property-Based Testing\" — received Excellent grade\n- Developed a prototype tool in Python that generates pytest test cases from OpenAPI specifications using Hypothesis library\n- Published thesis documentation (68 pages) covering methodology, implementation details, evaluation metrics, and future work\n\nBSc Computer Science, University of Tokyo, 2017–2021\n- GPA: 3.8/4.0\n- Relevant coursework: Object-Oriented Programming, Software Testing and Verification, Algorithms, Web Development\n\nAcademic Projects · p.1\nCapstone Group Project: Student Course Planner (2023) · p.1\n- Worked in a team of four to design and build a web application using Python (Django) that helps students plan course schedules\n- Personally responsible for the backend API layer and wrote comprehensive pytest test suites with 92% code coverage\n- Team used a Kanban board on Trello to coordinate tasks; participated in weekly sync meetings and code review sessions\n- Authored the project's technical design document and user guide, which were submitted as part of the graded deliverables\n\nResearch Assistant Work · p.2\nSoftware Testing Lab, University of Tokyo — April 2022 to March 2023\n- Assisted Professor Nakamura in collecting and analysing data on mutation testing effectiveness across open-source Python projects\n- Co-authored a lab report comparing coverage-guided and mutation-guided testing strategies\n\nPublications · p.2\n- Tanaka, Y. & Nakamura, H. (2023). \"Coverage vs. Mutation: A Comparative Study in Python Test Suites.\" Proceedings of the Japan Software Engineering Conference (JSEC), pp. 112–119.\n\nSkills · p.2\nLanguages: Python, Java, SQL\nFrameworks: Django, Flask, pytest, Hypothesis\nTools: Git, GitHub, Trello, LaTeX, VS Code\nOther: Academic writing, research methodology, test automation\n\nReferences · p.2\nProfessor Hiroshi Nakamura, University of Tokyo — available upon request."
+    },
+    {
+      "id": "C-04",
+      "name": "Carlos Rivera",
+      "cv_text": "CARLOS RIVERA\ncarlos.rivera@email.com | Buenos Aires, Argentina | linkedin.com/in/carlosrivera\n\nSummary · p.1\nMotivated career changer transitioning from marketing management into software development. Brings strong written communication skills, project coordination experience, and a growing proficiency in Python acquired through intensive self-directed learning.\n\nEducation · p.1\nMBA, Universidad de Buenos Aires, 2014–2016\n- Specialisation in Digital Marketing and Brand Strategy\n- Thesis: \"Data-Driven Marketing Campaigns: Measuring ROI Through Analytics Dashboards\"\n\nPython Developer Bootcamp Certificate, CodeAcademy Pro (Online), 2023\n- Completed a 16-week intensive programme covering Python fundamentals, object-oriented programming, web development with Flask, and SQL databases\n- Final project: Built a personal budget tracker web app using Flask and SQLite\n\nExperience · p.1\nMarketing Manager, BrightWave Agency, Buenos Aires — January 2017 to December 2022\n- Led a cross-functional team of 8 (designers, copywriters, analysts) to deliver integrated marketing campaigns for 12 clients\n- Coordinated daily stand-ups and bi-weekly retrospectives to align team priorities and track deliverables using Asana\n- Authored campaign briefs, quarterly performance reports, and client-facing presentations totalling over 200 documents across the tenure\n- Managed stakeholder communication across multiple concurrent projects, ensuring timely delivery and client satisfaction\n\nExperience · p.2\nMarketing Coordinator, Lumina Digital, Buenos Aires — March 2016 to December 2016\n- Drafted press releases, blog posts, and email newsletters for B2B SaaS clients\n- Collaborated with the product team to produce user-facing help documentation\n\nProjects · p.2\nBudget Tracker App (Bootcamp Final Project, 2023)\n- Developed a Flask-based web application allowing users to log expenses, categorise spending, and view monthly summaries\n- Implemented user authentication using Flask-Login and stored data in SQLite\n- Wrote a user manual explaining installation steps and feature usage\n\nSkills · p.2\nLanguages: Python (intermediate), SQL (basic), HTML/CSS (basic)\nTools: Flask, SQLite, Git (basic), Asana, Google Analytics, Microsoft Office\nOther: Technical writing, stakeholder management, project coordination, public speaking\n\nReferences · p.2\nAvailable upon request."
+    },
+    {
+      "id": "C-05",
+      "name": "Fatima Al-Rashidi",
+      "cv_text": "FATIMA AL-RASHIDI\nfatima.alrashidi@email.com | Riyadh, Saudi Arabia | github.com/fatima-dev\n\nSummary · p.1\nProactive software engineer with 2 years of professional experience building Python applications, maintaining CI/CD pipelines, and working in agile teams. Comfortable across the development lifecycle from design through deployment.\n\nEducation · p.1\nBSc Software Engineering, King Saud University, 2018–2022\n- First Class Honours (GPA 3.9/4.0)\n- Coursework: Software Architecture, Agile Methods, Cloud Computing, Database Design, Software Quality Assurance\n- Dean's List all semesters\n\nExperience · p.1\nSoftware Developer, Al-Faris Technologies, Riyadh — July 2022 to Present\n- Developed and maintained a Python-based microservices backend using FastAPI, serving a customer-facing analytics dashboard with approximately 5,000 daily active users\n- Wrote and maintained over 300 pytest unit tests and 45 integration tests across the microservices codebase, achieving 90% branch coverage\n- Configured GitHub Actions CI pipelines to run the full test suite, linting (flake8, black), and security scanning (bandit) on every pull request\n- Served as Scrum Master for a team of 6 developers for three consecutive sprints, facilitating daily stand-ups, sprint planning, and retrospective sessions\n- Authored sprint retrospective summaries and shared improvement action items with the broader engineering organisation\n- Deployed two microservices to Google Cloud Platform using Cloud Run, configuring Cloud SQL (PostgreSQL) as the database backend and Cloud Storage for file uploads\n- Set up monitoring and alerting using GCP Cloud Monitoring dashboards and Pub/Sub notification channels\n\nProjects · p.2\nOpen-Source Contribution: FastAPI Utilities Library (2023)\n- Contributed pagination and filtering middleware to an open-source FastAPI utilities library (200+ GitHub stars)\n- Wrote pytest test cases for all contributed modules and updated the project's documentation with usage examples\n\nAcademic Project: Hospital Appointment System (2022) · p.2\n- Led a team of 5 to build a web-based appointment scheduling system using Django and PostgreSQL\n- Implemented automated email notifications using Celery and Redis\n- Team followed Scrum methodology with two-week sprints tracked via Jira\n\nSkills · p.2\nLanguages: Python, SQL, JavaScript (basic)\nFrameworks: FastAPI, Django, pytest, Celery\nCloud: GCP (Cloud Run, Cloud SQL, Cloud Storage, Cloud Monitoring), basic AWS\nTools: Git, GitHub Actions, Docker, Jira, Confluence\nOther: Scrum facilitation, technical documentation, code review\n\nCertifications · p.2\n- Google Cloud Associate Cloud Engineer (2023)\n- Certified ScrumMaster (CSM), Scrum Alliance (2023)\n\nReferences · p.2\nAvailable upon request."
+    },
+    {
+      "id": "C-06",
+      "name": "Liam Chen",
+      "cv_text": "LIAM CHEN\nliam.chen@email.com | Singapore | github.com/liamchen-sys\n\nSummary · p.1\nSystems-level programmer with solid experience in C and C++ development. Interested in transitioning to application-level development. Familiar with low-level debugging, memory management, and embedded systems programming.\n\nEducation · p.1\nBSc Computer Engineering, National University of Singapore, 2018–2022\n- Specialisation in Embedded Systems\n- Coursework: Operating Systems, Computer Architecture, Real-Time Systems, Embedded Software Design\n- GPA: 3.5/4.0\n\nExperience · p.1\nEmbedded Software Engineer, PrecisionTech Pte Ltd, Singapore — August 2022 to Present\n- Developed firmware in C for IoT sensor modules used in industrial monitoring applications\n- Wrote extensive unit tests in C using the Unity and CMock testing frameworks, maintaining 80% code coverage across the firmware codebase\n- Implemented integration tests for the communication protocol stack (MQTT and Modbus) to validate message parsing and error handling\n- Debugged memory leaks and race conditions using Valgrind and GDB in multi-threaded C applications\n- Used basic Python scripts for automating build verification and log parsing tasks\n\nExperience · p.2\nResearch Intern, NUS Embedded Systems Lab — January 2022 to June 2022\n- Assisted in developing a real-time operating system scheduler prototype in C\n- Ran performance benchmarks and compiled results into a brief internal technical note\n\nProjects · p.2\nSerial Data Logger (Personal Project, 2023)\n- Built a C application that captures serial port data from connected sensors, buffers readings, and writes to binary log files\n- Wrote unit tests for the buffer management and file I/O modules using Unity framework\n- Repository includes a minimal README with build instructions\n\nSkills · p.2\nLanguages: C, C++, Python (basic scripting), Assembly (ARM)\nTools: GCC, GDB, Valgrind, Make, CMake, Unity (C test framework), CMock\nPlatforms: Linux, FreeRTOS, bare-metal ARM\nOther: Hardware debugging, oscilloscope usage, serial protocols\n\nReferences · p.2\nAvailable upon request."
+    }
+  ],
+  "personas": [
+    {
+      "id": "P-01",
+      "name": "Noor",
+      "role": "Senior HR Recruiter",
+      "tech_level": "Novice AI user",
+      "background": "10 years in recruitment at mid-size firms in Amman, Jordan. Comfortable with applicant tracking systems but has never used AI-assisted screening tools. Prefers structured, step-by-step guidance.",
+      "accessibility_need": "None",
+      "cultural_note": "Accustomed to formal, respectful communication in professional settings."
+    },
+    {
+      "id": "P-02",
+      "name": "David",
+      "role": "Engineering Team Lead",
+      "tech_level": "Intermediate AI user",
+      "background": "5 years leading a development team in Melbourne, Australia. Has used GitHub Copilot and ChatGPT for code review. Expects AI tools to be transparent about confidence levels.",
+      "accessibility_need": "Colour vision deficiency (deuteranopia). Relies on text labels and patterns rather than colour alone to distinguish status.",
+      "cultural_note": "Direct communication style; appreciates efficiency and dislikes unnecessary steps."
+    },
+    {
+      "id": "P-03",
+      "name": "Priya",
+      "role": "Junior HR Coordinator",
+      "tech_level": "Novice AI user",
+      "background": "1 year in HR at a startup in Bengaluru, India. First role out of university. Eager to learn but cautious about relying on automated decisions. Needs clear explanations of what the tool does and does not do.",
+      "accessibility_need": "None",
+      "cultural_note": "Values mentorship and appreciates when tools explain their reasoning."
+    }
+  ]
+}
