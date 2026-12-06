@@ -22,6 +22,14 @@ CVs. For each CV and each requirement, TRACE shows:
 
 ---
 
+## Interface preview
+
+The review screen keeps evidence coverage, source CV text, interviewer notes, and requirement-level findings visible together.
+
+![TRACE review screen showing evidence coverage, extracted CV text, notes, and requirement findings](docs/images/trace-review-screen.png)
+
+---
+
 ## Scope and safeguards
 
 - **Human decision authority.** TRACE supports a human interviewer. It does **not** make hiring decisions.
