@@ -1,0 +1,40 @@
+FICTIONAL CV - SYNTHETIC DEMO DATA FOR THE TRACE COURSEWORK (not a real person)
+
+AMIRA HASSAN
+amira.hassan@email.com | Cairo, Egypt | github.com/amiradev
+
+Summary · p.1
+Detail-oriented junior developer with hands-on Python experience and a strong commitment to writing reliable, well-tested code. Passionate about building clean backend systems and automating repetitive workflows.
+
+Education · p.1
+BSc Computer Science, Cairo University, 2019–2023
+- Graduated with Honours (GPA 3.6/4.0)
+- Relevant coursework: Data Structures, Algorithms, Software Engineering, Database Systems
+- Senior project: Developed a library management REST API in Python using Flask
+
+Experience · p.1
+Junior Developer, DataFlow Ltd, Cairo — June 2023 to Present
+- Built and maintained Python scripts for automated data extraction from vendor APIs, processing approximately 12,000 records daily
+- Developed a comprehensive unit test suite using pytest covering 85% of the data pipeline codebase, reducing production bugs by 40%
+- Wrote integration tests for the ETL pipeline to validate data transformations against expected output schemas
+- Participated in weekly team stand-ups and contributed to sprint planning sessions
+- Collaborated with the QA team on occasion to triage reported defects
+
+Projects · p.2
+Inventory Validation Script (Personal Project, 2023)
+- Created a Python command-line tool that cross-references inventory CSVs against supplier databases and flags discrepancies
+- Implemented parameterised pytest test cases covering edge cases such as missing fields, duplicate entries, and encoding errors
+- Wrote a detailed README with usage examples, configuration options, and troubleshooting steps
+
+Technical Documentation Contributions · p.2
+- Authored internal documentation for DataFlow's data ingestion pipeline, including architecture diagrams and setup guides
+- Maintained a team wiki page describing common debugging procedures for failed ETL jobs
+
+Skills · p.2
+Languages: Python, SQL, basic JavaScript
+Frameworks: Flask, pytest, pandas
+Tools: Git, PostgreSQL, Linux CLI, VS Code
+Other: Technical writing, data analysis
+
+References · p.2
+Available upon request.

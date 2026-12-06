@@ -257,3 +257,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local TRACE environment files and frontend build output
+.env.local
+.env.*.local
+frontend/dist/

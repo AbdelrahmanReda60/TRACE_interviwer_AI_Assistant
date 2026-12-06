@@ -1,0 +1,47 @@
+FICTIONAL CV - SYNTHETIC DEMO DATA FOR THE TRACE COURSEWORK (not a real person)
+
+FATIMA AL-RASHIDI
+fatima.alrashidi@email.com | Riyadh, Saudi Arabia | github.com/fatima-dev
+
+Summary · p.1
+Proactive software engineer with 2 years of professional experience building Python applications, maintaining CI/CD pipelines, and working in agile teams. Comfortable across the development lifecycle from design through deployment.
+
+Education · p.1
+BSc Software Engineering, King Saud University, 2018–2022
+- First Class Honours (GPA 3.9/4.0)
+- Coursework: Software Architecture, Agile Methods, Cloud Computing, Database Design, Software Quality Assurance
+- Dean's List all semesters
+
+Experience · p.1
+Software Developer, Al-Faris Technologies, Riyadh — July 2022 to Present
+- Developed and maintained a Python-based microservices backend using FastAPI, serving a customer-facing analytics dashboard with approximately 5,000 daily active users
+- Wrote and maintained over 300 pytest unit tests and 45 integration tests across the microservices codebase, achieving 90% branch coverage
+- Configured GitHub Actions CI pipelines to run the full test suite, linting (flake8, black), and security scanning (bandit) on every pull request
+- Served as Scrum Master for a team of 6 developers for three consecutive sprints, facilitating daily stand-ups, sprint planning, and retrospective sessions
+- Authored sprint retrospective summaries and shared improvement action items with the broader engineering organisation
+- Deployed two microservices to Google Cloud Platform using Cloud Run, configuring Cloud SQL (PostgreSQL) as the database backend and Cloud Storage for file uploads
+- Set up monitoring and alerting using GCP Cloud Monitoring dashboards and Pub/Sub notification channels
+
+Projects · p.2
+Open-Source Contribution: FastAPI Utilities Library (2023)
+- Contributed pagination and filtering middleware to an open-source FastAPI utilities library (200+ GitHub stars)
+- Wrote pytest test cases for all contributed modules and updated the project's documentation with usage examples
+
+Academic Project: Hospital Appointment System (2022) · p.2
+- Led a team of 5 to build a web-based appointment scheduling system using Django and PostgreSQL
+- Implemented automated email notifications using Celery and Redis
+- Team followed Scrum methodology with two-week sprints tracked via Jira
+
+Skills · p.2
+Languages: Python, SQL, JavaScript (basic)
+Frameworks: FastAPI, Django, pytest, Celery
+Cloud: GCP (Cloud Run, Cloud SQL, Cloud Storage, Cloud Monitoring), basic AWS
+Tools: Git, GitHub Actions, Docker, Jira, Confluence
+Other: Scrum facilitation, technical documentation, code review
+
+Certifications · p.2
+- Google Cloud Associate Cloud Engineer (2023)
+- Certified ScrumMaster (CSM), Scrum Alliance (2023)
+
+References · p.2
+Available upon request.

@@ -1,0 +1,42 @@
+FICTIONAL CV - SYNTHETIC DEMO DATA FOR THE TRACE COURSEWORK (not a real person)
+
+CARLOS RIVERA
+carlos.rivera@email.com | Buenos Aires, Argentina | linkedin.com/in/carlosrivera
+
+Summary · p.1
+Motivated career changer transitioning from marketing management into software development. Brings strong written communication skills, project coordination experience, and a growing proficiency in Python acquired through intensive self-directed learning.
+
+Education · p.1
+MBA, Universidad de Buenos Aires, 2014–2016
+- Specialisation in Digital Marketing and Brand Strategy
+- Thesis: "Data-Driven Marketing Campaigns: Measuring ROI Through Analytics Dashboards"
+
+Python Developer Bootcamp Certificate, CodeAcademy Pro (Online), 2023
+- Completed a 16-week intensive programme covering Python fundamentals, object-oriented programming, web development with Flask, and SQL databases
+- Final project: Built a personal budget tracker web app using Flask and SQLite
+
+Experience · p.1
+Marketing Manager, BrightWave Agency, Buenos Aires — January 2017 to December 2022
+- Led a cross-functional team of 8 (designers, copywriters, analysts) to deliver integrated marketing campaigns for 12 clients
+- Coordinated daily stand-ups and bi-weekly retrospectives to align team priorities and track deliverables using Asana
+- Authored campaign briefs, quarterly performance reports, and client-facing presentations totalling over 200 documents across the tenure
+- Managed stakeholder communication across multiple concurrent projects, ensuring timely delivery and client satisfaction
+
+Experience · p.2
+Marketing Coordinator, Lumina Digital, Buenos Aires — March 2016 to December 2016
+- Drafted press releases, blog posts, and email newsletters for B2B SaaS clients
+- Collaborated with the product team to produce user-facing help documentation
+
+Projects · p.2
+Budget Tracker App (Bootcamp Final Project, 2023)
+- Developed a Flask-based web application allowing users to log expenses, categorise spending, and view monthly summaries
+- Implemented user authentication using Flask-Login and stored data in SQLite
+- Wrote a user manual explaining installation steps and feature usage
+
+Skills · p.2
+Languages: Python (intermediate), SQL (basic), HTML/CSS (basic)
+Tools: Flask, SQLite, Git (basic), Asana, Google Analytics, Microsoft Office
+Other: Technical writing, stakeholder management, project coordination, public speaking
+
+References · p.2
+Available upon request.

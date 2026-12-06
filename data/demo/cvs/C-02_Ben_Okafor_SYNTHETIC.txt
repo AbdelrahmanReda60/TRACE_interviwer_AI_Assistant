@@ -1,0 +1,40 @@
+FICTIONAL CV - SYNTHETIC DEMO DATA FOR THE TRACE COURSEWORK (not a real person)
+
+BEN OKAFOR
+ben.okafor@email.com | Lagos, Nigeria | linkedin.com/in/benokafor
+
+Summary · p.1
+Infrastructure-focused IT professional with strong experience in cloud platforms and DevOps practices. Skilled at automating deployment pipelines and maintaining reliable production environments on AWS.
+
+Education · p.1
+BSc Information Technology, University of Lagos, 2017–2021
+- Specialisation in Network and Systems Administration
+- Coursework included Cloud Computing Fundamentals, Operating Systems, and IT Service Management
+
+Experience · p.1
+DevOps Engineer, CloudBridge Inc, Lagos — March 2022 to Present
+- Managed and provisioned AWS infrastructure using Terraform and CloudFormation, including EC2 instances, S3 buckets, RDS databases, and VPC configurations
+- Wrote Python scripts to automate routine infrastructure tasks such as log rotation, S3 lifecycle management, and IAM policy audits
+- Configured AWS CloudWatch alarms and dashboards for monitoring application health and resource utilisation across three production environments
+- Set up CI/CD pipelines using GitHub Actions to build Docker images and deploy to AWS ECS
+- Maintained comprehensive runbook documentation covering incident response procedures, deployment checklists, and rollback protocols
+- Authored weekly infrastructure status reports distributed to engineering leadership summarising uptime metrics, cost analysis, and capacity forecasts
+
+Experience · p.2
+IT Support Intern, TechServe Nigeria, Lagos — June 2021 to February 2022
+- Provided desktop and network support for a 50-person office
+- Documented common troubleshooting procedures in the internal knowledge base
+
+Projects · p.2
+AWS Cost Optimiser Dashboard (2023)
+- Built a Python-based tool that queries AWS Cost Explorer API and generates weekly cost breakdown reports in HTML format
+- Deployed the tool as a scheduled Lambda function triggered by EventBridge
+
+Skills · p.2
+Cloud: AWS (EC2, S3, RDS, Lambda, ECS, CloudWatch, IAM), basic GCP exposure
+Languages: Python (scripting), Bash, YAML
+Tools: Terraform, Docker, GitHub Actions, Ansible, Prometheus, Grafana
+Other: Technical writing, incident management, monitoring and alerting
+
+References · p.2
+Available upon request.

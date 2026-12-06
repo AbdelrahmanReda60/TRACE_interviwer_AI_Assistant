@@ -1,114 +1,247 @@
 """
-TRACE — Pydantic Models
-Request/response schemas for the TRACE API endpoints.
+TRACE — API schemas (Pydantic).
+
+Naming conventions used throughout the API and UI:
+- "excerpt"      : text copied from the CV (CV-sourced). Only shown when TRACE verified it.
+- "explanation"  : written by Gemini (explanation_source="gemini") or by a TRACE
+                   fallback rule (explanation_source="trace_fallback"). Never by both.
+- "provider"     : "gemini" only when Gemini returned this result and it passed validation;
+                   otherwise "fallback".
 """
 
 from __future__ import annotations
-from enum import Enum
-from typing import Optional
-from pydantic import BaseModel, Field
 
+from enum import Enum
+from typing import Annotated, Literal, Optional
+
+from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
+
+from backend import config
 
 # ---------------------------------------------------------------------------
 # Enums
 # ---------------------------------------------------------------------------
 
+
 class EvidenceStatus(str, Enum):
-    """Possible evidence outcomes for a single requirement."""
-    FOUND = "Found"
-    UNCLEAR = "Unclear"
-    NOT_FOUND = "No evidence found in CV"
+    FOUND = "found"                # clear, verified quote in the CV
+    UNCLEAR = "unclear"            # related, verified quote, but indirect or partial
+    NOT_FOUND = "not_found"        # Gemini found no supporting text (not proof of absence)
+    NEEDS_REVIEW = "needs_review"  # fallback: TRACE could not verify anything
+
+
+class Provider(str, Enum):
+    GEMINI = "gemini"
+    FALLBACK = "fallback"
+
+
+class CitationCheck(str, Enum):
+    VERIFIED = "verified"              # quote found word-for-word in the extracted text
+    FAILED = "failed"                  # a quote was offered but could not be verified
+    NOT_APPLICABLE = "not_applicable"  # no quote to check (not_found / fallback)
 
 
 # ---------------------------------------------------------------------------
-# Request schemas
+# Job requirements (written by the interviewer)
 # ---------------------------------------------------------------------------
 
-class EvaluateRequest(BaseModel):
-    """Request body for POST /api/evaluate."""
-    candidate_id: str = Field(..., description="Candidate identifier, e.g. C-01")
-    requirement_id: str = Field(..., description="Requirement identifier, e.g. req-python")
+RequirementId = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=40, pattern=r"^[A-Za-z0-9_-]+$"),
+]
+RequirementLabel = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=config.MAX_REQUIREMENT_LABEL_CHARS),
+]
+RequirementDescription = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, max_length=config.MAX_REQUIREMENT_DESCRIPTION_CHARS),
+]
+JobTitle = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=config.MAX_JOB_TITLE_CHARS),
+]
 
 
-class HandoverRequest(BaseModel):
-    """Request body for POST /api/handover."""
-    candidate_id: str
-    requirement_id: str
-    interviewer_note: str = Field(default="", description="Optional note from the interviewer")
+class Requirement(BaseModel):
+    id: RequirementId
+    label: RequirementLabel
+    description: RequirementDescription = ""
+
+
+class JobSpec(BaseModel):
+    title: JobTitle
+    requirements: list[Requirement] = Field(min_length=1, max_length=config.MAX_REQUIREMENTS)
+
+    @model_validator(mode="after")
+    def _unique(self) -> "JobSpec":
+        ids = [r.id for r in self.requirements]
+        if len(set(ids)) != len(ids):
+            raise ValueError("Each requirement needs a unique id.")
+        labels = [r.label.casefold() for r in self.requirements]
+        if len(set(labels)) != len(labels):
+            raise ValueError("Two requirements have the same name. Rename or remove the duplicate.")
+        return self
 
 
 # ---------------------------------------------------------------------------
-# Response schemas  (also used as the Gemini structured-output schema)
+# Documents (uploaded CVs)
 # ---------------------------------------------------------------------------
 
-class EvidenceResult(BaseModel):
-    """A single evidence evaluation for one requirement against one CV."""
-    status: EvidenceStatus = Field(
-        ...,
-        description="One of: Found, Unclear, No evidence found in CV"
-    )
-    excerpt: str = Field(
-        default="",
-        description="Exact verbatim text from the CV that supports this evaluation. "
-                    "Empty when status is 'No evidence found in CV'."
-    )
-    source_location: str = Field(
-        default="",
-        description="Section header and page marker from the CV, e.g. 'Projects · p.2'. "
-                    "Empty when status is 'No evidence found in CV'."
-    )
-    explanation: str = Field(
-        ...,
-        description="Plain-language explanation of why this status was assigned. "
-                    "If evidence is missing, explain that this means the CV text does not "
-                    "mention it — it is NOT proof the candidate lacks the skill."
-    )
-    suggested_question: str = Field(
-        default="",
-        description="A neutral, job-related follow-up interview question. "
-                    "Should help the interviewer verify or explore this area."
-    )
-    source_label: str = Field(
-        default="Gemini AI",
-        description="Label identifying the source of this analysis: 'Gemini AI' or 'Demo Fallback'"
+
+class DocumentSegment(BaseModel):
+    """One reliably locatable unit of extracted text: a PDF page, a TXT line or a DOCX paragraph."""
+
+    kind: Literal["page", "line", "paragraph"]
+    index: int = Field(description="1-based page, line or paragraph number")
+    label: str
+    text: str
+    heading: Optional[str] = Field(
+        default=None, description="DOCX only: nearest heading-styled paragraph above this one"
     )
 
 
-class EvaluateResponse(BaseModel):
-    """Full response for POST /api/evaluate."""
-    candidate_id: str
-    candidate_name: str
+class DocumentDetail(BaseModel):
+    document_id: str
+    filename: str
+    file_type: Literal["pdf", "txt", "docx"]
+    size_bytes: int
+    char_count: int
+    segment_kind: Literal["page", "line", "paragraph"]
+    segment_count: int
+    extraction_method: str
+    location_support: str = Field(description="Plain-language note on which source locations can be cited")
+    warnings: list[str] = Field(default_factory=list)
+    is_demo: bool = False
+    expires_in_seconds: int
+    segments: list[DocumentSegment]
+
+
+class UploadRejection(BaseModel):
+    filename: str
+    code: str
+    message: str
+    recovery: str
+
+
+class UploadResponse(BaseModel):
+    accepted: list[DocumentDetail]
+    rejected: list[UploadRejection]
+
+
+# ---------------------------------------------------------------------------
+# Analysis results
+# ---------------------------------------------------------------------------
+
+
+class SourceLocation(BaseModel):
+    """Server-derived location of a verified excerpt. Never taken from the model."""
+
+    kind: Literal["page", "line", "paragraph"]
+    label: str = Field(description="e.g. 'Page 2', 'Lines 14–15', 'Paragraph 9 · under “Experience”'")
+    start: int
+    end: int
+    heading: Optional[str] = None
+    char_start: int = Field(description="Offset into the document text (segments joined with newlines)")
+    char_end: int
+
+
+class FallbackReason(BaseModel):
+    code: str
+    message: str = Field(description="Safe, non-sensitive explanation for the interviewer")
+
+
+class RequirementResult(BaseModel):
     requirement_id: str
     requirement_label: str
-    evidence: EvidenceResult
-    citation_verified: bool = Field(
-        default=False,
-        description="True only if the excerpt was verified verbatim against the CV text"
-    )
-    is_fallback: bool = Field(
-        default=False,
-        description="True if a demo fallback was used instead of a live Gemini response"
-    )
+    status: EvidenceStatus
+    excerpt: str = Field(default="", description="Verbatim CV text. Empty unless citation_check == 'verified'.")
+    location: Optional[SourceLocation] = None
+    explanation: str
+    explanation_source: Literal["gemini", "trace_fallback"]
+    suggested_question: str = ""
+    question_source: Literal["gemini", "trace_template", "none"] = "none"
+    question_note: str = ""
+    provider: Provider
+    model: Optional[str] = Field(default=None, description="Set only when provider == 'gemini'")
+    fallback_reason: Optional[FallbackReason] = None
+    citation_verified: bool
+    citation_check: CitationCheck
+    citation_note: str
 
 
 class CoverageSummary(BaseModel):
-    """Evidence coverage summary for one candidate across all requirements."""
-    candidate_id: str
-    candidate_name: str
     total_requirements: int
-    found_count: int
-    unclear_count: int
-    not_found_count: int
-    coverage_percent: float = Field(
-        ...,
-        description="(found_count / total_requirements) × 100. "
-                    "This is evidence coverage only, NOT a candidate-fit score."
+    found: int
+    unclear: int
+    not_found: int
+    needs_review: int
+    percent: float
+    formula: str = "Evidence Coverage = requirements with status Found ÷ all requirements × 100"
+    scope_note: str = (
+        "Describes evidence documented in this CV only. It is not a measure of the candidate's "
+        "suitability, not a ranking and not a hiring recommendation. Requirements that need human "
+        "review count as not covered."
     )
-    details: list[EvidenceResult] = Field(default_factory=list)
+
+
+class ReviewProvenance(BaseModel):
+    provider_summary: Literal["gemini", "fallback", "mixed"]
+    gemini_configured: bool
+    gemini_called: bool = Field(description="A request was sent to Gemini for this CV")
+    gemini_succeeded: bool = Field(description="Gemini returned a readable structured response")
+    model: Optional[str] = None
+    fallback_reason: Optional[FallbackReason] = Field(
+        default=None, description="Why no Gemini result was available for the whole CV, if that happened"
+    )
+    items_from_gemini: int
+    items_from_fallback: int
+    quotes_verified: int
+    quotes_rejected: int
+    route: str = "POST /api/analyze"
+    gemini_function: str = "backend.llm_client.request_gemini_review"
+    extraction_method: str
+    prompt_version: str
+
+
+class CandidateReview(BaseModel):
+    review_id: str
+    document_id: str
+    filename: str
+    is_demo: bool
+    job_title: str
+    generated_at: str
+    items: list[RequirementResult]
+    coverage: CoverageSummary
+    provenance: ReviewProvenance
+
+
+class AnalyzeRequest(BaseModel):
+    job: JobSpec
+    document_id: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
+
+
+# ---------------------------------------------------------------------------
+# Human handover
+# ---------------------------------------------------------------------------
+
+
+class HandoverRequest(BaseModel):
+    candidate_label: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    requirement_label: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    status: Optional[EvidenceStatus] = None
+    provider: Optional[Provider] = None
+    fallback_reason_code: Optional[Annotated[str, StringConstraints(max_length=60)]] = None
+    location_label: Annotated[str, StringConstraints(max_length=200)] = ""
+    interviewer_note: Annotated[str, StringConstraints(max_length=config.MAX_NOTE_CHARS)] = ""
+
+    @field_validator("interviewer_note", "location_label")
+    @classmethod
+    def _strip(cls, v: str) -> str:
+        return v.strip()
 
 
 class HandoverResponse(BaseModel):
-    """Response for POST /api/handover."""
     success: bool
     message: str
-    handover_packet: dict = Field(default_factory=dict)
+    handover_packet: dict

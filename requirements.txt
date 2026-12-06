@@ -1,0 +1,9 @@
+# TRACE backend runtime dependencies
+fastapi>=0.115
+uvicorn>=0.30
+python-multipart>=0.0.9   # multipart/form-data parsing for CV uploads
+pydantic>=2.7
+python-dotenv>=1.0
+google-genai>=1.0         # official Google Gen AI SDK (server-side only)
+pypdf>=5.0                # PDF text extraction (pure Python, page-aware)
+python-docx>=1.1          # DOCX text extraction (paragraph/heading-aware)

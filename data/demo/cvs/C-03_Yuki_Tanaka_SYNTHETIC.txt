@@ -1,0 +1,41 @@
+FICTIONAL CV - SYNTHETIC DEMO DATA FOR THE TRACE COURSEWORK (not a real person)
+
+YUKI TANAKA
+yuki.tanaka@email.com | Tokyo, Japan | github.com/yukitanaka-dev
+
+Summary · p.1
+Recent MSc graduate with a strong academic foundation in software engineering and a passion for writing clean, testable Python code. Eager to apply research-oriented problem-solving skills in an industry setting.
+
+Education · p.1
+MSc Computer Science, University of Tokyo, 2021–2023
+- Thesis: "Automated Test Generation for RESTful APIs Using Property-Based Testing" — received Excellent grade
+- Developed a prototype tool in Python that generates pytest test cases from OpenAPI specifications using Hypothesis library
+- Published thesis documentation (68 pages) covering methodology, implementation details, evaluation metrics, and future work
+
+BSc Computer Science, University of Tokyo, 2017–2021
+- GPA: 3.8/4.0
+- Relevant coursework: Object-Oriented Programming, Software Testing and Verification, Algorithms, Web Development
+
+Academic Projects · p.1
+Capstone Group Project: Student Course Planner (2023) · p.1
+- Worked in a team of four to design and build a web application using Python (Django) that helps students plan course schedules
+- Personally responsible for the backend API layer and wrote comprehensive pytest test suites with 92% code coverage
+- Team used a Kanban board on Trello to coordinate tasks; participated in weekly sync meetings and code review sessions
+- Authored the project's technical design document and user guide, which were submitted as part of the graded deliverables
+
+Research Assistant Work · p.2
+Software Testing Lab, University of Tokyo — April 2022 to March 2023
+- Assisted Professor Nakamura in collecting and analysing data on mutation testing effectiveness across open-source Python projects
+- Co-authored a lab report comparing coverage-guided and mutation-guided testing strategies
+
+Publications · p.2
+- Tanaka, Y. & Nakamura, H. (2023). "Coverage vs. Mutation: A Comparative Study in Python Test Suites." Proceedings of the Japan Software Engineering Conference (JSEC), pp. 112–119.
+
+Skills · p.2
+Languages: Python, Java, SQL
+Frameworks: Django, Flask, pytest, Hypothesis
+Tools: Git, GitHub, Trello, LaTeX, VS Code
+Other: Academic writing, research methodology, test automation
+
+References · p.2
+Professor Hiroshi Nakamura, University of Tokyo — available upon request.

@@ -1,0 +1,41 @@
+FICTIONAL CV - SYNTHETIC DEMO DATA FOR THE TRACE COURSEWORK (not a real person)
+
+LIAM CHEN
+liam.chen@email.com | Singapore | github.com/liamchen-sys
+
+Summary · p.1
+Systems-level programmer with solid experience in C and C++ development. Interested in transitioning to application-level development. Familiar with low-level debugging, memory management, and embedded systems programming.
+
+Education · p.1
+BSc Computer Engineering, National University of Singapore, 2018–2022
+- Specialisation in Embedded Systems
+- Coursework: Operating Systems, Computer Architecture, Real-Time Systems, Embedded Software Design
+- GPA: 3.5/4.0
+
+Experience · p.1
+Embedded Software Engineer, PrecisionTech Pte Ltd, Singapore — August 2022 to Present
+- Developed firmware in C for IoT sensor modules used in industrial monitoring applications
+- Wrote extensive unit tests in C using the Unity and CMock testing frameworks, maintaining 80% code coverage across the firmware codebase
+- Implemented integration tests for the communication protocol stack (MQTT and Modbus) to validate message parsing and error handling
+- Debugged memory leaks and race conditions using Valgrind and GDB in multi-threaded C applications
+- Used basic Python scripts for automating build verification and log parsing tasks
+
+Experience · p.2
+Research Intern, NUS Embedded Systems Lab — January 2022 to June 2022
+- Assisted in developing a real-time operating system scheduler prototype in C
+- Ran performance benchmarks and compiled results into a brief internal technical note
+
+Projects · p.2
+Serial Data Logger (Personal Project, 2023)
+- Built a C application that captures serial port data from connected sensors, buffers readings, and writes to binary log files
+- Wrote unit tests for the buffer management and file I/O modules using Unity framework
+- Repository includes a minimal README with build instructions
+
+Skills · p.2
+Languages: C, C++, Python (basic scripting), Assembly (ARM)
+Tools: GCC, GDB, Valgrind, Make, CMake, Unity (C test framework), CMock
+Platforms: Linux, FreeRTOS, bare-metal ARM
+Other: Hardware debugging, oscilloscope usage, serial protocols
+
+References · p.2
+Available upon request.

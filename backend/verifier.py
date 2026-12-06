@@ -1,112 +1,132 @@
 """
-TRACE — Citation & Source-Span Verifier
-Enforces the Transparency HAI principle:
-Every evidence claim presented as 'verified' must cite an excerpt that appears
-verbatim in the candidate's source CV text. If citation verification fails,
-the claim must NOT be displayed as verified evidence.
+TRACE — Citation verifier (Transparency principle).
+
+An excerpt is shown to the interviewer as CV evidence only if TRACE can find it
+word-for-word in the text that the server itself extracted from the uploaded file.
+
+Matching is case-insensitive and tolerant of formatting differences that do not change
+the words: runs of whitespace and line breaks, smart vs straight quotes, dash variants,
+ligatures (e.g. "ﬁ" -> "fi"), non-breaking spaces and soft hyphens. Anything else —
+paraphrasing, "..." gaps, joined passages, fixed typos — fails verification.
+
+The source location (page / line / paragraph) is then derived by TRACE from where the
+match was found. Locations proposed by the model are never trusted.
 """
 
 from __future__ import annotations
+
 import re
+import unicodedata
 from dataclasses import dataclass
+from typing import Optional
+
+# Quotes shorter than this are too weak to count as evidence ("Python" matches almost any CV).
+MIN_EXCERPT_WORDS = 3
+
+_CHAR_MAP = {
+    "“": '"', "”": '"', "„": '"', "«": '"', "»": '"',
+    "‘": "'", "’": "'", "‚": "'", "′": "'",
+    "‐": "-", "‑": "-", "‒": "-", "–": "-", "—": "-", "―": "-", "−": "-",
+}
+# Invisible characters that PDF/DOCX extraction sometimes leaves behind.
+_DROP = {"­", "​", "‌", "‍", "⁠", "﻿"}
+_EDGE_PUNCTUATION = " \"'.,;:-*•·"
+
+
+def normalize_with_map(text: str) -> tuple[str, list[int]]:
+    """
+    Normalise *text* for matching and return (normalised_text, index_map), where
+    index_map[i] is the offset in the original text of normalised character i.
+    """
+    out: list[str] = []
+    index_map: list[int] = []
+    prev_space = True  # strips leading whitespace
+    for i, ch in enumerate(text or ""):
+        if ch in _DROP:
+            continue
+        for c in unicodedata.normalize("NFKC", ch):
+            c = _CHAR_MAP.get(c, c)
+            for lc in c.lower():
+                if lc.isspace():
+                    if prev_space:
+                        continue
+                    out.append(" ")
+                    index_map.append(i)
+                    prev_space = True
+                else:
+                    out.append(lc)
+                    index_map.append(i)
+                    prev_space = False
+    if out and out[-1] == " ":
+        out.pop()
+        index_map.pop()
+    return "".join(out), index_map
+
+
+def normalize_text(text: str) -> str:
+    """Normalised (lower-cased, whitespace-collapsed) form of *text* used for matching."""
+    return normalize_with_map(text)[0]
+
+
+def _clean_excerpt(excerpt: str) -> str:
+    norm = normalize_text(excerpt)
+    return norm.strip(_EDGE_PUNCTUATION)
+
+
+@dataclass
+class CitationMatch:
+    """Outcome of looking for an excerpt in a document's text."""
+
+    verified: bool
+    reason: str  # "verified" | "empty" | "too_short" | "not_found"
+    start: Optional[int] = None  # offsets into the ORIGINAL text
+    end: Optional[int] = None
+    matched_text: str = ""  # the CV's own text for the match, whitespace collapsed
+
+
+def find_excerpt(excerpt: str, source_text: str) -> CitationMatch:
+    """Locate *excerpt* in *source_text*. Returns offsets into the original text when verified."""
+    cleaned = _clean_excerpt(excerpt or "")
+    if not cleaned:
+        return CitationMatch(verified=False, reason="empty")
+    if len(cleaned.split()) < MIN_EXCERPT_WORDS:
+        return CitationMatch(verified=False, reason="too_short")
+
+    norm_source, index_map = normalize_with_map(source_text)
+    pos = norm_source.find(cleaned)
+    if pos < 0:
+        return CitationMatch(verified=False, reason="not_found")
+
+    start = index_map[pos]
+    end = index_map[pos + len(cleaned) - 1] + 1
+    matched = re.sub(r"\s+", " ", source_text[start:end]).strip()
+    return CitationMatch(verified=True, reason="verified", start=start, end=end, matched_text=matched)
+
+
+# ---------------------------------------------------------------------------
+# Backwards-compatible helper (used by tests and the demo reference-label check)
+# ---------------------------------------------------------------------------
 
 
 @dataclass
 class VerificationResult:
-    """Result of verifying an excerpt against a candidate's CV text."""
     is_verified: bool
     excerpt: str
     matched_text: str
     explanation: str
 
 
-def normalize_text(text: str) -> str:
-    """Normalize text by collapsing whitespace, normalizing unicode quotes and dashes."""
-    if not text:
-        return ""
-    # Normalize unicode smart quotes and dashes to ascii
-    text = (
-        text.replace("“", "\"")
-        .replace("”", "\"")
-        .replace("‘", "'")
-        .replace("’", "'")
-        .replace("–", "-")
-        .replace("—", "-")
-        .replace("…", "...")
-    )
-    # Collapse whitespace
-    return re.sub(r"\s+", " ", text).strip()
-
-
 def verify_excerpt(excerpt: str, cv_text: str) -> VerificationResult:
-    """
-    Verify that *excerpt* appears verbatim (modulo whitespace and smart punctuation) in *cv_text*.
-
-    Returns VerificationResult:
-    - is_verified=True if normalized excerpt is found in normalized CV text.
-    - is_verified=False otherwise.
-    """
-    if not excerpt or not excerpt.strip():
-        # Empty excerpt cannot be verified as an evidence quote
-        return VerificationResult(
-            is_verified=False,
-            excerpt=excerpt,
-            matched_text="",
-            explanation="No excerpt provided to verify."
+    match = find_excerpt(excerpt, cv_text)
+    if match.verified:
+        explanation = "Citation verified: excerpt matched the source CV text word-for-word."
+    elif match.reason == "empty":
+        explanation = "No excerpt provided to verify."
+    elif match.reason == "too_short":
+        explanation = f"Citation verification FAILED: excerpt is shorter than {MIN_EXCERPT_WORDS} words."
+    else:
+        explanation = (
+            "Citation verification FAILED: the quoted excerpt does not appear word-for-word in the "
+            "source CV text, so it is not presented as evidence."
         )
-
-    norm_excerpt = normalize_text(excerpt).lower()
-    norm_cv = normalize_text(cv_text).lower()
-
-    # 1. Exact normalized match
-    if norm_excerpt in norm_cv:
-        return VerificationResult(
-            is_verified=True,
-            excerpt=excerpt,
-            matched_text=norm_excerpt,
-            explanation="Citation verified: excerpt matched source CV text verbatim."
-        )
-
-    # 2. Match with leading/trailing quotes or punctuation stripped
-    stripped_excerpt = norm_excerpt.strip("\"'.,;:- ")
-    if stripped_excerpt and stripped_excerpt in norm_cv:
-        return VerificationResult(
-            is_verified=True,
-            excerpt=excerpt,
-            matched_text=stripped_excerpt,
-            explanation="Citation verified: excerpt matched source CV text (punctuation normalized)."
-        )
-
-    # 3. Citation failed verification
-    return VerificationResult(
-        is_verified=False,
-        excerpt=excerpt,
-        matched_text="",
-        explanation=(
-            "Citation verification FAILED: the quoted excerpt does not match the "
-            "source CV text verbatim. To protect transparency, this claim is not presented as verified."
-        )
-    )
-
-
-def verify_source_location(source_location: str, cv_text: str) -> bool:
-    """
-    Check whether the cited source location (e.g. 'Experience · p.1')
-    corresponds to a known section header in the CV text.
-    """
-    if not source_location or not source_location.strip():
-        return False
-
-    norm_loc = normalize_text(source_location).lower()
-    norm_cv = normalize_text(cv_text).lower()
-
-    # Direct match of full location (e.g. "summary · p.1")
-    if norm_loc in norm_cv:
-        return True
-
-    # Section header match before separator (e.g. "summary" or "experience")
-    section_name = norm_loc.split("·")[0].split("-")[0].strip()
-    if section_name and section_name in norm_cv:
-        return True
-
-    return False
+    return VerificationResult(match.verified, excerpt, match.matched_text, explanation)

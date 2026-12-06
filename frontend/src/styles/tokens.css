@@ -1,0 +1,102 @@
+/* Design tokens — TRACE "case file" identity.
+   Palette grounds in the subject: ink on cool institutional paper, deep pine for the
+   institution, brass for the verification stamp. Status colours stay distinguishable
+   with colour-vision deficiency (teal / amber / slate / purple), and status is never
+   shown by colour alone. */
+:root {
+  color-scheme: light;
+
+  --font-ui: "Public Sans Variable", "Public Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Newsreader Variable", Newsreader, Georgia, "Times New Roman", serif;
+  --font-mono: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --font-quote: "Newsreader Variable", Newsreader, Georgia, "Times New Roman", serif;
+
+  /* Core field */
+  --ink: #17211c;
+  --field: #edf1ec;
+  --pine: #1d3b33;
+  --pine-deep: #12271f;
+  --pine-soft: #dfe9e4;
+  --brass: #c08a2b;
+  --brass-ink: #6d4c10;
+  --brass-soft: #f7ecd6;
+
+  /* Surfaces & text */
+  --bg: var(--field);
+  --surface: #ffffff;
+  --surface-muted: #f5f7f4;
+  --border: #d3dad4;
+  --border-strong: #b3bdb5;
+  --text: var(--ink);
+  --text-muted: #4d5a53;
+  --text-subtle: #66736b;
+
+  --brand: var(--pine);
+  --brand-dark: var(--pine-deep);
+  --brand-soft: var(--pine-soft);
+  --accent: var(--brass);
+  --focus: #1a5fb4;
+
+  /* Evidence statuses */
+  --found: #0b6e58;
+  --found-bg: #e0f2ec;
+  --found-border: #86c6b4;
+  --unclear: #8a5500;
+  --unclear-bg: #faf0da;
+  --unclear-border: #d9b264;
+  --notfound: #46515e;
+  --notfound-bg: #edeff2;
+  --notfound-border: #98a1ad;
+  --review: #6b3fa0;
+  --review-bg: #f1eafa;
+  --review-border: #b79adf;
+
+  /* Who wrote the text */
+  --ai: #4032c2;
+  --ai-bg: #eef0ff;
+  --ai-border: #c3c8f5;
+  --fallback: #54504a;
+  --fallback-bg: #f4f2ef;
+  --fallback-border: #d3cdc5;
+  --cv: #6a5212;
+  --cv-bg: #fdf8ea;
+  --cv-border: #dfcd96;
+  --human: #0d6a61;
+  --human-bg: #e3f3f1;
+  --human-border: #94d2c9;
+
+  /* Feedback */
+  --danger: #b42318;
+  --danger-bg: #fef3f2;
+  --danger-border: #f3bdb7;
+  --warning: #864f00;
+  --warning-bg: #fff7e3;
+  --warning-border: #eccf8a;
+  --info: #1d4ca8;
+  --info-bg: #eef4ff;
+  --info-border: #b8cff6;
+  --success: #126a41;
+  --success-bg: #eaf8f0;
+  --success-border: #a3dbbb;
+
+  /* Quote highlight (must stay visible on the CV paper) */
+  --highlight: #f6dc8f;
+  --highlight-ring: #f6dc8f;
+
+  --radius-sm: 5px;
+  --radius: 9px;
+  --radius-lg: 12px;
+  /* Hierarchy by border, not by stacked grey shadows: only overlays float. */
+  --shadow-sm: 0 1px 1px rgba(23, 33, 28, 0.05);
+  --shadow: 0 1px 2px rgba(23, 33, 28, 0.07), 0 4px 12px rgba(23, 33, 28, 0.05);
+  --shadow-lg: 0 16px 48px rgba(18, 39, 31, 0.22);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+}

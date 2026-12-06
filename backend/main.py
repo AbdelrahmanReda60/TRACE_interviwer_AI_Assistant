@@ -1,416 +1,383 @@
 """
-TRACE — AI Interview Assistant
-Main FastAPI Application
+TRACE — AI Interview Assistant · FastAPI application.
 
-Features:
-- Decision support for human interviewers after ATS filtering.
-- Evidence evaluation against human-approved job requirements.
-- Verbatim citation verification against raw CV text (Transparency HAI principle).
-- Honest reporting: Found, Unclear, No evidence found in CV.
-- Evidence Coverage metric: (Found / Total) * 100% with explicit disclaimer.
-- Human handover dossier generation and logging.
-- Fallback safeguard with zero-hallucination guarantee.
-- Server-side credential isolation: API keys are NEVER exposed to the frontend.
+Where AI is used: ONLY in ``POST /api/analyze``
+    → backend/analysis.py::analyze_document
+    → backend/llm_client.py::request_gemini_review   (builds the prompt)
+    → backend/llm_client.py::_send_to_gemini         (the Gemini API call)
+Every other route is deterministic and makes no model call.
+
+Errors are returned as ``{"error": {"code", "message", "recovery"}}`` with plain-language,
+non-sensitive text. Stack traces, exception messages, keys and provider details are never
+sent to the browser.
 """
 
 from __future__ import annotations
-import json
+
 import logging
+import secrets
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, Any, Optional
 
-from fastapi import FastAPI, HTTPException, Query, status
+# Works whether uvicorn is started from the project root
+# (``uvicorn backend.main:app``) or from inside backend/ (``uvicorn main:app``).
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from fastapi import FastAPI, File, Request, UploadFile
+from fastapi.concurrency import run_in_threadpool
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from backend.config import (
-    GEMINI_API_KEY,
-    GEMINI_MODEL,
-    SYNTHETIC_DATA_PATH,
-    FRONTEND_DIR,
-    TRACE_PROVIDER,
-)
+from backend import config, demo
+from backend.analysis import analyze_document
+from backend.documents import DocumentRejected, extract_document, sanitize_filename, store
 from backend.models import (
-    EvaluateRequest,
-    EvaluateResponse,
-    EvidenceResult,
-    EvidenceStatus,
-    CoverageSummary,
+    AnalyzeRequest,
+    CandidateReview,
+    DocumentDetail,
     HandoverRequest,
     HandoverResponse,
+    Provider,
+    UploadRejection,
+    UploadResponse,
 )
-from backend.verifier import verify_excerpt, verify_source_location
-from backend.fallbacks import get_fallback_evidence, APPROVED_FALLBACK_TEXT
-from backend.llm_client import call_gemini, GeminiTimeoutError, GeminiUnavailableError
 
-# Configure structured logging
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
-)
-logger = logging.getLogger("trace.backend")
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
+# Third-party request logs add noise (and request URLs); TRACE's own logs carry no CV content.
+for _name in ("httpx", "httpx2", "httpcore", "google_genai"):
+    logging.getLogger(_name).setLevel(logging.WARNING)
+logger = logging.getLogger("trace.api")
 
 app = FastAPI(
     title="TRACE — AI Interview Assistant",
-    description="Human-centered AI decision-support tool for interviewers.",
-    version="1.0.0"
+    description="Evidence-review workbench for human interviewers. Gemini is called only by POST /api/analyze.",
+    version=config.APP_VERSION,
 )
 
-# Enable CORS for local development
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=config.CORS_ORIGINS,
+    allow_methods=["GET", "POST", "DELETE"],
+    allow_headers=["Content-Type"],
 )
 
+
+@app.middleware("http")
+async def revalidate_html(request: Request, call_next):
+    """index.html must never be served from cache: it names the hashed JS/CSS
+    assets, so a stale copy keeps the browser on an old frontend build.
+    Hashed assets (different content-type) stay cacheable as before."""
+    response = await call_next(request)
+    if (response.headers.get("content-type") or "").startswith("text/html"):
+        response.headers["cache-control"] = "no-cache"
+    return response
+
+# The browser may only talk to this server (connect-src 'self'): it cannot call Gemini directly.
+CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; "
+    "connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+)
+_DOCS_PATHS = ("/docs", "/redoc", "/openapi.json")
+MAX_UPLOAD_REQUEST_BYTES = config.MAX_FILES_PER_UPLOAD * config.MAX_FILE_BYTES + 1024 * 1024
+
+
 # ---------------------------------------------------------------------------
-# In-Memory Cache for Synthetic Data
+# Errors
 # ---------------------------------------------------------------------------
-_DATA_CACHE: Dict[str, Any] = {}
 
 
-def load_synthetic_data() -> Dict[str, Any]:
-    """Load and cache the synthetic dataset from data/synthetic_data.json."""
-    global _DATA_CACHE
-    if not _DATA_CACHE:
-        if not SYNTHETIC_DATA_PATH.exists():
-            raise RuntimeError(f"Synthetic data file not found at {SYNTHETIC_DATA_PATH}")
-        with open(SYNTHETIC_DATA_PATH, "r", encoding="utf-8") as f:
-            _DATA_CACHE = json.load(f)
-        logger.info(
-            "Loaded synthetic dataset: %d candidates, %d requirements",
-            len(_DATA_CACHE.get("candidates", [])),
-            len(_DATA_CACHE.get("job_description", {}).get("requirements", []))
-        )
-    return _DATA_CACHE
+class TraceAPIError(Exception):
+    def __init__(self, status: int, code: str, message: str, recovery: str = ""):
+        super().__init__(code)
+        self.status, self.code, self.message, self.recovery = status, code, message, recovery
 
 
-def get_candidate(candidate_id: str) -> dict:
-    """Retrieve candidate dictionary by ID."""
-    data = load_synthetic_data()
-    for c in data.get("candidates", []):
-        if c["id"] == candidate_id:
-            return c
-    raise HTTPException(
-        status_code=status.HTTP_404_NOT_FOUND,
-        detail=f"Candidate with ID '{candidate_id}' not found."
+def error_response(status: int, code: str, message: str, recovery: str = "", fields: list | None = None) -> JSONResponse:
+    body: dict = {"error": {"code": code, "message": message, "recovery": recovery}}
+    if fields:
+        body["error"]["fields"] = fields
+    return JSONResponse(status_code=status, content=body)
+
+
+@app.exception_handler(TraceAPIError)
+async def _trace_error(_: Request, exc: TraceAPIError):
+    return error_response(exc.status, exc.code, exc.message, exc.recovery)
+
+
+@app.exception_handler(RequestValidationError)
+async def _validation_error(_: Request, exc: RequestValidationError):
+    fields = []
+    for err in exc.errors():
+        loc = ".".join(str(p) for p in err.get("loc", ()) if p != "body")
+        msg = str(err.get("msg", "Invalid value")).removeprefix("Value error, ")
+        fields.append({"field": loc, "message": msg})  # input values are deliberately not echoed
+    return error_response(
+        422, "invalid_request", "Some of the information sent to TRACE is missing or invalid.",
+        "Correct the fields listed below and try again.", fields,
     )
 
 
-def get_requirement(requirement_id: str) -> dict:
-    """Retrieve requirement dictionary by ID."""
-    data = load_synthetic_data()
-    reqs = data.get("job_description", {}).get("requirements", [])
-    for r in reqs:
-        if r["id"] == requirement_id:
-            return r
-    raise HTTPException(
-        status_code=status.HTTP_404_NOT_FOUND,
-        detail=f"Requirement with ID '{requirement_id}' not found."
+@app.exception_handler(StarletteHTTPException)
+async def _http_error(_: Request, exc: StarletteHTTPException):
+    message = "Not found." if exc.status_code == 404 else "The request could not be completed."
+    return error_response(exc.status_code, f"http_{exc.status_code}", message)
+
+
+@app.exception_handler(Exception)
+async def _unexpected_error(request: Request, exc: Exception):
+    logger.error("unexpected error on %s %s error_type=%s", request.method, request.url.path, type(exc).__name__)
+    return error_response(
+        500, "internal_error",
+        "Something went wrong on the TRACE server. Technical details are not shown, to protect privacy.",
+        "Try again. If it keeps happening, restart the backend and check its console output.",
     )
 
 
+@app.middleware("http")
+async def _security_middleware(request: Request, call_next):
+    if request.method == "POST" and request.url.path == "/api/documents":
+        length = request.headers.get("content-length", "")
+        if length.isdigit() and int(length) > MAX_UPLOAD_REQUEST_BYTES:
+            return error_response(
+                413, "upload_too_large",
+                f"The upload is too large. Each file may be at most {config.MAX_FILE_MB} MB, "
+                f"and at most {config.MAX_FILES_PER_UPLOAD} files can be sent at once.",
+                "Upload fewer or smaller files.",
+            )
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    if not request.url.path.startswith(_DOCS_PATHS):
+        response.headers.setdefault("Content-Security-Policy", CONTENT_SECURITY_POLICY)
+    if request.url.path.startswith("/api/"):
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
+
+
 # ---------------------------------------------------------------------------
-# API Endpoints
+# Health & configuration (never exposes secrets)
 # ---------------------------------------------------------------------------
+
 
 @app.get("/api/health")
-def health_check():
-    """Health status and configuration check (never exposes secret keys)."""
-    has_key = bool(GEMINI_API_KEY and GEMINI_API_KEY != "your_gemini_api_key_here")
-    data = load_synthetic_data()
+def health():
     return {
-        "status": "healthy",
+        "status": "ok",
         "service": "TRACE — AI Interview Assistant",
-        "version": "1.0.0",
-        "provider": TRACE_PROVIDER,
-        "model": GEMINI_MODEL,
-        "api_key_configured": has_key,
-        "synthetic_candidates_count": len(data.get("candidates", [])),
-        "job_requirements_count": len(data.get("job_description", {}).get("requirements", [])),
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "version": config.APP_VERSION,
+        "ai": {
+            "provider_mode": config.TRACE_PROVIDER,
+            "gemini_configured": config.gemini_configured(),
+            "model": config.GEMINI_MODEL,
+            "timeout_seconds": config.GEMINI_TIMEOUT_SECONDS,
+            "called_from": "POST /api/analyze → backend.llm_client.request_gemini_review",
+        },
+        "limits": {
+            "allowed_extensions": sorted(config.ALLOWED_EXTENSIONS),
+            "max_file_mb": config.MAX_FILE_MB,
+            "max_files_per_upload": config.MAX_FILES_PER_UPLOAD,
+            "max_documents_in_memory": config.MAX_DOCUMENTS_IN_MEMORY,
+            "max_pdf_pages": config.MAX_PDF_PAGES,
+            "max_extracted_chars": config.MAX_EXTRACTED_CHARS,
+            "max_requirements": config.MAX_REQUIREMENTS,
+            "document_ttl_minutes": config.DOCUMENT_TTL_SECONDS // 60,
+        },
+        "privacy": {
+            "files_written_to_disk": False,
+            "retention": (
+                f"Extracted text is held in server memory for up to {config.DOCUMENT_TTL_SECONDS // 60} minutes, "
+                "until you remove it, or until the server restarts."
+            ),
+            "cv_text_sent_to": "Google Gemini API, from the TRACE server, only when Gemini is configured",
+        },
+        "demo_available": config.SYNTHETIC_DATA_PATH.exists(),
+        "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
 
 
-@app.get("/api/job-description")
-def get_job_description():
-    """Return the human-confirmed job description and requirements."""
-    data = load_synthetic_data()
-    return data.get("job_description", {})
+# ---------------------------------------------------------------------------
+# Documents (CV uploads)
+# ---------------------------------------------------------------------------
 
 
-@app.get("/api/candidates")
-def list_candidates():
-    """List all synthetic candidates with metadata."""
-    data = load_synthetic_data()
-    candidates = []
-    for c in data.get("candidates", []):
-        # Extract first line of summary as brief preview
-        lines = c.get("cv_text", "").split("\n")
-        headline = lines[0] if lines else c["name"]
-        candidates.append({
-            "id": c["id"],
-            "name": c["name"],
-            "headline": headline,
-        })
-    return {"candidates": candidates}
+async def _read_limited(upload: UploadFile, limit: int) -> bytes:
+    chunks, total = [], 0
+    while True:
+        chunk = await upload.read(64 * 1024)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > limit:
+            raise DocumentRejected(
+                "file_too_large",
+                f"The file is larger than the {config.MAX_FILE_MB} MB limit.",
+                "Upload a smaller file — for example, export the CV without images.",
+            )
+        chunks.append(chunk)
+    return b"".join(chunks)
 
 
-@app.get("/api/candidates/{candidate_id}")
-def get_candidate_details(candidate_id: str):
-    """Return full details and raw CV text for a specific candidate."""
-    cand = get_candidate(candidate_id)
-    return {
-        "id": cand["id"],
-        "name": cand["name"],
-        "cv_text": cand["cv_text"],
-    }
+@app.post("/api/documents", response_model=UploadResponse)
+async def upload_documents(files: list[UploadFile] = File(default=[])):
+    """Validate and extract CV files. Each file is accepted or rejected individually."""
+    try:
+        if not files:
+            raise TraceAPIError(
+                400, "no_files", "No files were received.",
+                "Choose one or more CV files (PDF, DOCX or TXT) and upload again.",
+            )
+        if len(files) > config.MAX_FILES_PER_UPLOAD:
+            raise TraceAPIError(
+                400, "too_many_files", f"At most {config.MAX_FILES_PER_UPLOAD} files can be uploaded at once.",
+                "Upload the CVs in smaller batches.",
+            )
+        accepted: list[DocumentDetail] = []
+        rejected: list[UploadRejection] = []
+        for upload in files:
+            name = sanitize_filename(upload.filename)
+            try:
+                data = await _read_limited(upload, config.MAX_FILE_BYTES)
+                doc = await run_in_threadpool(extract_document, name, data)
+                store.add(doc)
+                accepted.append(doc.to_detail())
+            except DocumentRejected as rej:
+                rejected.append(UploadRejection(filename=name, code=rej.code, message=rej.message, recovery=rej.recovery))
+        logger.info(
+            "upload processed accepted=%d rejected=%d codes=%s",
+            len(accepted), len(rejected), ",".join(r.code for r in rejected) or "-",
+        )
+        return UploadResponse(accepted=accepted, rejected=rejected)
+    finally:
+        for upload in files:  # closes (and so deletes) any spooled temporary file
+            await upload.close()
+
+
+@app.get("/api/documents/{document_id}", response_model=DocumentDetail)
+def get_document(document_id: str):
+    doc = store.get(document_id)
+    if doc is None:
+        raise _document_not_found()
+    return doc.to_detail()
+
+
+@app.delete("/api/documents/{document_id}")
+def delete_document(document_id: str):
+    deleted = store.delete(document_id)
+    return {"document_id": document_id, "deleted": deleted}
+
+
+def _document_not_found() -> TraceAPIError:
+    return TraceAPIError(
+        404, "document_not_found", "This CV is no longer on the TRACE server.",
+        f"Uploaded CVs are kept in memory for up to {config.DOCUMENT_TTL_SECONDS // 60} minutes and are "
+        "cleared when the server restarts. Remove it from the list and upload the file again.",
+    )
+
+
+# ---------------------------------------------------------------------------
+# Analysis — the only route that can call Gemini
+# ---------------------------------------------------------------------------
+
+
+@app.post("/api/analyze", response_model=CandidateReview)
+def analyze(req: AnalyzeRequest):
+    doc = store.get(req.document_id)
+    if doc is None:
+        raise _document_not_found()
+    return analyze_document(req.job, doc)
+
+
+# ---------------------------------------------------------------------------
+# Optional synthetic demo mode
+# ---------------------------------------------------------------------------
+
+
+@app.post("/api/demo/load")
+def load_demo():
+    if not config.SYNTHETIC_DATA_PATH.exists():
+        raise TraceAPIError(404, "demo_unavailable", "The synthetic demo data file is missing.", "Restore data/synthetic_data.json.")
+    docs = demo.load_demo_documents()
+    try:
+        for doc in docs:
+            store.add(doc)
+    except DocumentRejected as rej:
+        for doc in docs:
+            store.delete(doc.document_id)
+        raise TraceAPIError(409, rej.code, rej.message, rej.recovery)
+    return {"notice": demo.DEMO_NOTICE, "job": demo.demo_job(), "documents": [d.to_detail() for d in docs]}
 
 
 @app.get("/api/personas")
 def get_personas():
-    """Return the 3 course-required fictional personas."""
-    data = load_synthetic_data()
-    return {"personas": data.get("personas", [])}
+    """The three fictional coursework personas (Noor, David, Priya)."""
+    return {"personas": demo.personas()}
 
 
-@app.post("/api/evaluate", response_model=EvaluateResponse)
-def evaluate_requirement(
-    req: EvaluateRequest,
-    trigger_fallback: bool = Query(
-        False,
-        description="If True, triggers the safe fallback path for verification and testing."
-    )
-):
-    """
-    Evaluate one candidate CV against one human-approved job requirement.
-
-    Workflow:
-    1. Loads candidate CV and requirement text.
-    2. If trigger_fallback=True or provider is offline fallback, returns verified fallback evidence.
-    3. Calls Gemini with strict grounding system prompt.
-    4. Runs verbatim source-span verification against the raw CV text.
-    5. If verification succeeds, returns verified claim with citation.
-    6. If verification fails or Gemini fails, returns transparent safe fallback.
-    """
-    candidate = get_candidate(req.candidate_id)
-    requirement = get_requirement(req.requirement_id)
-
-    cv_text = candidate["cv_text"]
-    req_label = requirement["label"]
-    req_desc = requirement["description"]
-
-    # -----------------------------------------------------------------------
-    # Case A: Explicit fallback trigger (for testing / safeguard demo)
-    # -----------------------------------------------------------------------
-    if trigger_fallback or TRACE_PROVIDER == "fallback":
-        fallback_ev = get_fallback_evidence(req.candidate_id, req.requirement_id)
-        # Verify citation for the fallback excerpt
-        v_res = verify_excerpt(fallback_ev.excerpt, cv_text) if fallback_ev.excerpt else None
-        is_verified = v_res.is_verified if v_res else True
-
-        return EvaluateResponse(
-            candidate_id=candidate["id"],
-            candidate_name=candidate["name"],
-            requirement_id=requirement["id"],
-            requirement_label=req_label,
-            evidence=fallback_ev,
-            citation_verified=is_verified,
-            is_fallback=True
-        )
-
-    # -----------------------------------------------------------------------
-    # Case B: Live Gemini Model Call with Verbatim Citation Verification
-    # -----------------------------------------------------------------------
-    try:
-        gemini_result = call_gemini(cv_text, req_label, req_desc)
-
-        excerpt = gemini_result.get("excerpt", "").strip()
-        status_val = gemini_result.get("status", EvidenceStatus.UNCLEAR)
-        source_loc = gemini_result.get("source_location", "").strip()
-        explanation = gemini_result.get("explanation", "").strip()
-        suggested_q = gemini_result.get("suggested_question", "").strip()
-
-        # Run verbatim citation verification against CV text
-        if status_val == EvidenceStatus.NOT_FOUND:
-            citation_verified = True
-            excerpt = ""
-            source_loc = ""
-        else:
-            verif = verify_excerpt(excerpt, cv_text)
-            citation_verified = verif.is_verified
-
-            # If Gemini returned an excerpt that CANNOT be verified against CV text:
-            # HAI Principle: Do not present unverified claims as verified. Show safe fallback.
-            if not citation_verified:
-                logger.warning(
-                    "Citation verification failed for candidate %s, requirement %s. Excerpt: %r",
-                    req.candidate_id, req.requirement_id, excerpt
-                )
-                fallback_ev = get_fallback_evidence(req.candidate_id, req.requirement_id)
-                fallback_ev.explanation = (
-                    f"[Citation Verification Warning] The AI model cited an excerpt that could not be matched "
-                    f"verbatim in the candidate's CV text: '{excerpt}'. "
-                    f"To preserve transparency, TRACE has reverted to a safe verified evaluation. "
-                    f"{fallback_ev.explanation}"
-                )
-                return EvaluateResponse(
-                    candidate_id=candidate["id"],
-                    candidate_name=candidate["name"],
-                    requirement_id=requirement["id"],
-                    requirement_label=req_label,
-                    evidence=fallback_ev,
-                    citation_verified=False,
-                    is_fallback=True
-                )
-
-        evidence_res = EvidenceResult(
-            status=status_val,
-            excerpt=excerpt,
-            source_location=source_loc,
-            explanation=explanation,
-            suggested_question=suggested_q,
-            source_label="Gemini AI"
-        )
-
-        return EvaluateResponse(
-            candidate_id=candidate["id"],
-            candidate_name=candidate["name"],
-            requirement_id=requirement["id"],
-            requirement_label=req_label,
-            evidence=evidence_res,
-            citation_verified=citation_verified,
-            is_fallback=False
-        )
-
-    except (GeminiTimeoutError, GeminiUnavailableError) as exc:
-        logger.warning(
-            "Gemini call failed (%s). Activating safe transparent fallback.", exc
-        )
-        # Transparent fallback: clearly labeled as fallback
-        fallback_ev = get_fallback_evidence(req.candidate_id, req.requirement_id)
-        fallback_ev.explanation = (
-            f"[Live AI Call Unavailable: {exc}] "
-            f"{fallback_ev.explanation}"
-        )
-        v_res = verify_excerpt(fallback_ev.excerpt, cv_text) if fallback_ev.excerpt else None
-        is_verified = v_res.is_verified if v_res else True
-
-        return EvaluateResponse(
-            candidate_id=candidate["id"],
-            candidate_name=candidate["name"],
-            requirement_id=requirement["id"],
-            requirement_label=req_label,
-            evidence=fallback_ev,
-            citation_verified=is_verified,
-            is_fallback=True
-        )
-
-
-@app.get("/api/coverage/{candidate_id}", response_model=CoverageSummary)
-def get_evidence_coverage(candidate_id: str):
-    """
-    Calculate the Evidence Coverage metric for a candidate across all 5 requirements.
-
-    Formula:
-    Evidence Coverage = (Number of requirements with clear verified CV evidence / Total requirements) * 100%
-
-    Scope notice:
-    This is strictly a documentation completeness metric, NOT a candidate fit score,
-    performance prediction, ranking, or hiring recommendation.
-    """
-    candidate = get_candidate(candidate_id)
-    data = load_synthetic_data()
-    requirements = data.get("job_description", {}).get("requirements", [])
-
-    total_requirements = len(requirements)
-    found_count = 0
-    unclear_count = 0
-    not_found_count = 0
-    details: list[EvidenceResult] = []
-
-    for req in requirements:
-        ev = get_fallback_evidence(candidate_id, req["id"])
-        details.append(ev)
-        if ev.status == EvidenceStatus.FOUND:
-            found_count += 1
-        elif ev.status == EvidenceStatus.UNCLEAR:
-            unclear_count += 1
-        else:
-            not_found_count += 1
-
-    coverage_pct = round((found_count / total_requirements) * 100.0, 1) if total_requirements else 0.0
-
-    return CoverageSummary(
-        candidate_id=candidate["id"],
-        candidate_name=candidate["name"],
-        total_requirements=total_requirements,
-        found_count=found_count,
-        unclear_count=unclear_count,
-        not_found_count=not_found_count,
-        coverage_percent=coverage_pct,
-        details=details
-    )
+# ---------------------------------------------------------------------------
+# Human handover
+# ---------------------------------------------------------------------------
 
 
 @app.post("/api/handover", response_model=HandoverResponse)
 def request_human_handover(req: HandoverRequest):
-    """
-    Create a Human Handover dossier.
-    Halts automated claims, compiles the requirement criteria, relevant CV section,
-    interviewer notes, and clear next steps for a human reviewer.
-    """
-    candidate = get_candidate(req.candidate_id)
-    requirement = get_requirement(req.requirement_id)
-
-    # Build handover packet
+    """Build a handover packet for a human reviewer. Nothing is stored on the server."""
+    if req.provider == Provider.GEMINI:
+        source = "Gemini (AI-generated explanation, verified CV quote where shown)"
+    elif req.provider == Provider.FALLBACK:
+        source = "TRACE fallback (not AI-generated; nothing was verified)"
+    else:
+        source = "Not analysed"
     packet = {
-        "handover_id": f"HND-{int(datetime.now(timezone.utc).timestamp())}",
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "candidate": {
-            "id": candidate["id"],
-            "name": candidate["name"],
-        },
-        "requirement": {
-            "id": requirement["id"],
-            "label": requirement["label"],
-            "description": requirement["description"],
-        },
-        "interviewer_note": req.interviewer_note.strip() or "No additional notes provided by interviewer.",
-        "status": "Awaiting Human Reviewer Interpretation",
+        "handover_id": "HND-" + secrets.token_hex(4).upper(),
+        "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "candidate": req.candidate_label,
+        "requirement": req.requirement_label,
+        "trace_status_at_handover": req.status.value if req.status else "not analysed",
+        "result_source": source,
+        "fallback_reason_code": req.fallback_reason_code or None,
+        "cited_location": req.location_label or "none",
+        "interviewer_note": req.interviewer_note or "No note provided.",
+        "status": "Awaiting human reviewer",
         "safeguard_message": (
-            "TRACE has suspended automated evaluation for this item. "
-            "All hiring judgments and candidate assessments remain solely with the human interviewer."
+            "TRACE has stopped making automated claims about this item. Interpreting the evidence and "
+            "any hiring judgement belong to the human interviewer."
         ),
-        "suggested_action_items": [
-            "Review candidate's full CV in the applicant portal.",
-            "Ask the neutral follow-up question directly during the interview.",
-            "Record human reviewer's final assessment in the interview rubric."
-        ]
+        "next_steps": [
+            "Read the relevant part of the CV yourself.",
+            "Ask the candidate about this requirement during the interview.",
+            "Record your own assessment in your organisation's interview rubric.",
+        ],
+        "stored_on_server": False,
     }
-
-    logger.info("Human handover created: %s for %s", packet["handover_id"], candidate["id"])
-
+    logger.info("handover created id=%s", packet["handover_id"])
     return HandoverResponse(
         success=True,
-        message=f"Human handover dossier successfully created for {candidate['name']} ({requirement['label']}).",
-        handover_packet=packet
+        message="Handover packet created. This item is now with the human interviewer.",
+        handover_packet=packet,
     )
 
 
 # ---------------------------------------------------------------------------
-# Serve Frontend Static Files
+# Frontend (React build in frontend/dist)
 # ---------------------------------------------------------------------------
-if FRONTEND_DIR.exists():
-    app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
 
-    @app.get("/")
-    def serve_index():
-        index_file = FRONTEND_DIR / "index.html"
-        if index_file.exists():
-            return FileResponse(index_file)
-        return JSONResponse({"message": "TRACE backend running. frontend/index.html not found."})
+if (config.FRONTEND_DIST_DIR / "index.html").exists():
+    app.mount("/", StaticFiles(directory=str(config.FRONTEND_DIST_DIR), html=True), name="frontend")
+else:
+
+    @app.get("/", response_class=HTMLResponse)
+    def frontend_not_built():
+        return (
+            "<!doctype html><html lang='en'><head><meta charset='utf-8'><title>TRACE backend</title></head>"
+            "<body><h1>TRACE backend is running</h1>"
+            "<p>The React frontend has not been built yet. In a second terminal run:</p>"
+            "<pre>cd frontend\nnpm install\nnpm run build</pre>"
+            "<p>then restart this server, or use the dev server: <code>npm run dev</code> and open "
+            "http://localhost:5173.</p><p>API docs: <a href='/docs'>/docs</a></p></body></html>"
+        )
